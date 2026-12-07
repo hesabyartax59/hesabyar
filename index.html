@@ -133,10 +133,57 @@ function prices(){document.querySelector("#priceGrid").innerHTML=S.slice(0,9).ma
 function get(){try{return JSON.parse(localStorage.getItem("hy_orders")||"[]")}catch{return []}}
 function save(o){localStorage.setItem("hy_orders",JSON.stringify(o))}
 function esc(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-document.querySelector("#form").addEventListener("submit",e=>{
-e.preventDefault();let f=new FormData(e.target),i=Number(f.get("service"));let o=get();
-o.unshift({id:"HY"+Date.now().toString().slice(-6),date:new Date().toLocaleDateString("fa-IR"),name:f.get("name"),phone:f.get("phone"),service:S[i]?.[2]||"",details:f.get("details"),status:"ثبت جدید"});
-save(o);e.target.reset();drawOrders();alert("سفارش در مرورگر ذخیره شد؛ هنوز به مدیر سایت ارسال نمی‌شود.");
+document.querySelector("#form").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  let f = new FormData(e.target);
+  let i = Number(f.get("service"));
+
+  let order = {
+    orderId: "HY" + Date.now().toString().slice(-6),
+    date: new Date().toLocaleDateString("fa-IR"),
+    name: f.get("name"),
+    phone: f.get("phone"),
+    service: S[i]?.[2] || "",
+    contract: 0,
+    paid: 0,
+    details: f.get("details"),
+    website: ""
+  };
+
+  try {
+    await fetch(
+      "https://script.google.com/macros/s/AKfycbznUksdXezUFMye7tkKjSv89ueBSXhmI5ilA55zbMOb8VPGJ8jn9XOHj7bgwlXdby-6/exec",
+      {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify(order)
+      }
+    );
+
+    let o = get();
+    o.unshift({
+      id: order.orderId,
+      date: order.date,
+      name: order.name,
+      phone: order.phone,
+      service: order.service,
+      details: order.details,
+      status: "ثبت جدید"
+    });
+
+    save(o);
+    e.target.reset();
+    drawOrders();
+
+    alert("درخواست ارسال شد. برای تأیید ثبت نهایی، برگه Orders را بررسی کنید.");
+
+  } catch (error) {
+    alert("ارسال سفارش با خطا مواجه شد. اتصال اینترنت را بررسی کنید.");
+  }
 });
 function drawOrders(){
 let o=get();
